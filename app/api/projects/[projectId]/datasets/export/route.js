@@ -73,12 +73,12 @@ export async function POST(request, { params }) {
       // 分批导出模式
       if (selectedIds && selectedIds.length > 0) {
         // 按选中 ID 分批导出
+        const nextOffset = Math.min(offset + batchSize, selectedIds.length);
         const datasets = await getDatasetsByIdsBatch(projectId, selectedIds, offset, batchSize);
-        const hasMore = datasets.length === batchSize;
         return NextResponse.json({
           data: datasets,
-          hasMore,
-          offset: offset + datasets.length
+          hasMore: nextOffset < selectedIds.length,
+          offset: nextOffset
         });
       } else if (balanceMode === 'true' && balanceConfig) {
         // 平衡分批导出

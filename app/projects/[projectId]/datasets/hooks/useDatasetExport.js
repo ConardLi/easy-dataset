@@ -137,8 +137,9 @@ const useDatasetExport = projectId => {
         // 转换当前批次数据
         const formattedBatch = formatDataBatch(batchResult.data, exportOptions);
 
-        // 写入当前批次
-        if (fileFormat === 'json') {
+        // 写入非空批次
+        const hasBatchContent = formattedBatch.length > 0;
+        if (hasBatchContent && fileFormat === 'json') {
           // 保持与原逻辑一致：JSON 导出为“格式化后的 JSON 数组”（2空格缩进）
           // 每条记录单独 stringify + 缩进，并在数组级别拼接，避免一次性 stringify 全量数据导致内存暴涨
           const batchContent = formattedBatch
@@ -150,6 +151,7 @@ const useDatasetExport = projectId => {
             .join(',\n');
 
           const content = isFirstBatch ? batchContent : ',\n' + batchContent;
+          isFirstBatch = false;
 
           if (fileStream) {
             await fileStream.write(content);
@@ -157,7 +159,7 @@ const useDatasetExport = projectId => {
             chunks.push(content);
             chunkCount++;
           }
-        } else if (fileFormat === 'jsonl') {
+        } else if (hasBatchContent && fileFormat === 'jsonl') {
           const batchContent = formattedBatch.map(item => JSON.stringify(item)).join('\n') + '\n';
 
           if (fileStream) {
@@ -166,7 +168,7 @@ const useDatasetExport = projectId => {
             chunks.push(batchContent);
             chunkCount++;
           }
-        } else if (fileFormat === 'csv') {
+        } else if (hasBatchContent && fileFormat === 'csv') {
           const batchContent = formatBatchToCSV(formattedBatch, formatType, exportOptions);
 
           if (fileStream) {
@@ -186,7 +188,6 @@ const useDatasetExport = projectId => {
         hasMore = batchResult.hasMore;
         offset = batchResult.offset;
         totalProcessed += batchResult.data.length;
-        isFirstBatch = false;
 
         // 通知进度更新
         if (onProgress) {
